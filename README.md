@@ -7,7 +7,7 @@ Catch Botnet C&C, Malware, Vidar, etc.
 ## Install
 pkg install python git
 pip install requests
-git clone https://github.com/YOUR-USERNAME/hiderox.git
+git clone https://github.com/YohanRen/hiderox.git
 cd hiderox
 
 ## Setup API Key (Free)
