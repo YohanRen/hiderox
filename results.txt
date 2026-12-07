@@ -1,0 +1,2 @@
+2026-12-07 17:01:50.944509 | bayatogel.org | DOMAIN / URL | Indicator that identifies a botnet command&control server (C&C) | win.vidar | Conf:100
+2026-12-07 17:01:50.945829 | bayatogel.org | DOMAIN / URL | Indicator that identifies a botnet command&control server (C&C) | win.vidar | Conf:100
