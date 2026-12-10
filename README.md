@@ -1,32 +1,23 @@
-# HIDEROX - Threat Intelligence Checker
-by Hiderox | Powered by ThreatFox + VirusTotal
+# Hiderox - IOC Checker
 
-Check Domain / IP / Hash against ThreatFox + VirusTotal databases.
-Catch Botnet C&C, Malware, Phishing, Vidar, etc.
-Correlate 2 feeds for faster IOC triage.
+Hiderox checks an Indicator of Compromise (domain / IP / hash) against ThreatFox and VirusTotal, then gives you a clear VERDICT.
 
-## Install
-pkg install python git
-pip install requests
-git clone https://github.com/YohanRen/hiderox.git
+## Features
+- Check IOC on ThreatFox (abuse.ch)
+- Check IOC on VirusTotal
+- Auto VERDICT: MALICIOUS / SUSPICIOUS / CLEAN
+
+## Setup
+git clone https://github.com/Kashmirkk/hiderox.git
 cd hiderox
-
-## Setup API Keys (Free)
-1. ThreatFox: Go to https://threatfox.abuse.ch - Create free account, copy your Auth-Key
-2. VirusTotal: Go to https://www.virustotal.com - Sign up, copy your API Key
-
-## Set Keys (no hardcoding)
+pip install requests
 export THREATFOX_KEY="your-threatfox-key"
-export VT_API_KEY="your-vt-key"
+export VT_API_KEY="your-virustotal-key"
 
-## Run
+## Usage
 python hiderox.py
 
-Paste IOC (domain / IP / hash) when asked.
-Example: google.com -> VT: 0 malicious, Clean
-Example: 44d88612fea8a8f36de82e1278abb02f -> VT: 65 malicious, Malicious
+Paste IOC when asked. Example hash 44d88612fea8a8f36de82e1278abb02f gives Malicious 66 and VERDICT MALICIOUS - BLOCK / ADD TO DENYLIST
 
-## What it does
-- ThreatFox: Checks historical threat intel, malware family, confidence
-- VirusTotal: Checks current reputation, malicious / suspicious / harmless stats
-- Verdict: Correlate both for Clean / Suspicious / Malicious decision
+## Disclaimer
+For learning / SOC analysis. Use responsibly.
