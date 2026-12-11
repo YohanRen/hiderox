@@ -1,6 +1,7 @@
 import os
 import requests
 import re
+from datetime import datetime
 
 try:
     with open(".env") as f:
@@ -117,11 +118,21 @@ def check_abuseipdb(ioc):
         print(f"AbuseIPDB Error: {e}")
         return 0
 
+def save_blocked(ioc, ioc_type, vt_mal, abuse_score):
+    try:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open("blocked.txt", "a") as f:
+            f.write(f"{now} | {ioc_type} | {ioc} | VT Malicious: {vt_mal} | AbuseIPDB: {abuse_score}%\n")
+        print("Saved to blocked.txt")
+    except Exception as e:
+        print(f"Could not save to blocked.txt: {e}")
+
 def show_verdict(vt_mal, fox_found, otx_pulses, abuse_score, ioc):
     print("\n================ FINAL VERDICT ================")
     if vt_mal >= 10 or abuse_score >= 80 or (vt_mal >= 5 and fox_found):
         print(f"VERDICT: MALICIOUS - BLOCK {ioc}")
         print("Reason: High malicious score across multiple engines")
+        save_blocked(ioc, detect_type(ioc), vt_mal, abuse_score)
     elif vt_mal >= 1 or abuse_score >= 20 or fox_found or otx_pulses >= 10:
         print(f"VERDICT: SUSPICIOUS - MONITOR {ioc}")
         print("Reason: Some engines flagged this indicator, but it is not confirmed as malware")
