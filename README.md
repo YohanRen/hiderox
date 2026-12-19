@@ -1,6 +1,6 @@
 # Hiderox - IOC Checker
 
-Hiderox checks an Indicator of Compromise (domain / IP / hash) against ThreatFox and VirusTotal, then gives you a clear VERDICT.
+Hiderox checks an Indicator of Compromise (domain / IP / hash) against ThreatFox, VirusTotal, AlienVault OTX and AbuseIPDB then gives you a clear VERDICT.
 
 ## Features
 - Check IOC on ThreatFox (abuse.ch)
