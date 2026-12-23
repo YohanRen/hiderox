@@ -2,7 +2,7 @@
 
 **Hiderox** is a lightweight Python command-line threat intelligence tool that automates initial Indicator of Compromise (IOC) triage. It detects indicator types automatically (IPv4, Domain, URL, MD5, SHA-1, SHA-256) and queries four major threat intelligence feeds simultaneously to produce an actionable verdict (`MALICIOUS`, `SUSPICIOUS`, or `CLEAN`).
 
-Built for SOC analysts, threat intelligence researchers, and incident responders—including full mobile terminal compatibility on **Android via Termux**.
+Built for SOC analysts, threat intelligence researchers, and incident responders including full mobile terminal compatibility on **Android via Termux**.
 
 ---
 
