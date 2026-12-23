@@ -8,7 +8,7 @@ Hiderox checks an Indicator of Compromise (domain / IP / hash) against ThreatFox
 - Auto VERDICT: MALICIOUS / SUSPICIOUS / CLEAN
 
 ## Setup
-git clone https://github.com/Kashmirkk/hiderox.git
+git clone https://github.com/YohanRen/hiderox.git
 cd hiderox
 pip install requests
 export THREATFOX_KEY="your-threatfox-key"
