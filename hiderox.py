@@ -1,4 +1,5 @@
 import argparse
+import csv
 import base64
 import ipaddress
 import os
@@ -330,7 +331,7 @@ def check_ioc(raw_input: str) -> str:
         shodan_vulns, is_tor = 0, False
     return show_verdict(ioc, ioc_type, vt_mal, fox_found, otx_pulses, abuse_score, shodan_vulns, is_tor)
 
-def run_batch(filename: str, delay: int) -> None:
+def run_batch(filename: str, delay: int, csv_file: str | None = None) -> None:
     try:
         with open(filename, encoding="utf-8") as f:
             iocs = [line.strip() for line in f if line.strip() and not line.strip().startswith("#")]
@@ -352,11 +353,20 @@ def run_batch(filename: str, delay: int) -> None:
     for ioc, verdict in results:
         print(f"{verdict:<12} {ioc}")
     print(f"\nTotal: {len(iocs)} | Clean: {counts['CLEAN']} | Suspicious: {counts['SUSPICIOUS']} | Malicious: {counts['MALICIOUS']} | Unknown: {counts['UNKNOWN']}")
+    if csv_file:
+        with open(csv_file, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["timestamp", "ioc", "type", "verdict"])
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            for ioc, verdict in results:
+                writer.writerow([now, ioc, detect_type(refang_ioc(ioc)), verdict])
+        print(f"[*] CSV saved to {csv_file}")
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="HideRox IOC checker")
     parser.add_argument("--batch", help="File with one IOC per line")
     parser.add_argument("--delay", type=int, default=15, help="Seconds between IOCs (default 15)")
+    parser.add_argument("--csv", help="Save batch results to CSV file")
     args = parser.parse_args()
     print("=" * 50)
     print("  HIDEROX - IOC Enrichment Tool")
@@ -364,7 +374,7 @@ def main() -> None:
     print("=" * 50)
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     if args.batch:
-        run_batch(args.batch, args.delay)
+        run_batch(args.batch, args.delay, args.csv)
         return
     while True:
         raw_input = input("\nEnter IOC (IP/domain/hash/url) or 'q' to quit: ").strip()
