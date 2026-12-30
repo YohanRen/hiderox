@@ -5,3 +5,6 @@ hiderox_old.py
 hiderox_5tools.py
 shodan_enrichment.py
 verdict.txt
+hiderox_test.py
+iocs.txt
+results.csv
