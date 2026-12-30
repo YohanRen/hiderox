@@ -92,7 +92,7 @@ def check_vt(ioc: str, ioc_type: str) -> int:
     print("\n--- [ VirusTotal ] ---")
     if not VT_KEY:
         print("No VT_API_KEY found")
-        return 0
+        return -1
 
     if ioc_type == "ip":
         url = f"https://www.virustotal.com/api/v3/ip_addresses/{ioc}"
@@ -114,10 +114,10 @@ def check_vt(ioc: str, ioc_type: str) -> int:
             return 0
         if r.status_code == 429:
             print("VirusTotal: Rate limit exceeded (4 lookups/min on free tier)")
-            return 0
+            return -1
         if r.status_code != 200:
             print(f"VirusTotal Error: HTTP {r.status_code}")
-            return 0
+            return -1
 
         stats = (
             r.json()
@@ -132,14 +132,14 @@ def check_vt(ioc: str, ioc_type: str) -> int:
         return malicious
     except requests.RequestException as e:
         print(f"VirusTotal Error: {e}")
-        return 0
+        return -1
 
 
 def check_otx(ioc: str, ioc_type: str) -> int:
     print("\n--- [ AlienVault OTX ] ---")
     if ioc_type == "ip" and not is_public_ipv4(ioc):
         print("OTX: Skipped (private/non-routable IP)")
-        return 0
+        return -1
     if not OTX_KEY:
         print("No OTX_KEY found")
         return 0
@@ -147,7 +147,7 @@ def check_otx(ioc: str, ioc_type: str) -> int:
     types = {"ip": "IPv4", "domain": "domain", "hash": "file", "url": "URL"}
     if ioc_type not in types:
         print("OTX: Unsupported IOC type")
-        return 0
+        return -1
 
     encoded_ioc = quote(ioc, safe="")
     url = f"https://otx.alienvault.com/api/v1/indicators/{types[ioc_type]}/{encoded_ioc}/general"
@@ -159,7 +159,7 @@ def check_otx(ioc: str, ioc_type: str) -> int:
             return 0
         if r.status_code != 200:
             print(f"OTX Error: HTTP {r.status_code}")
-            return 0
+            return -1
 
         d = r.json()
         pulses = d.get("pulse_info", {}).get("count", 0)
@@ -169,14 +169,14 @@ def check_otx(ioc: str, ioc_type: str) -> int:
         return pulses
     except requests.RequestException as e:
         print(f"OTX Error: {e}")
-        return 0
+        return -1
 
 
 def check_threatfox(ioc: str) -> int:
     print("\n--- [ ThreatFox ] ---")
     if not THREATFOX_KEY:
         print("No THREATFOX_KEY found")
-        return 0
+        return -1
 
     try:
         r = SESSION.post(
@@ -187,7 +187,7 @@ def check_threatfox(ioc: str) -> int:
         )
         if r.status_code != 200:
             print(f"ThreatFox Error: HTTP {r.status_code}")
-            return 0
+            return -1
 
         d = r.json()
         if d.get("query_status") != "ok":
@@ -195,7 +195,11 @@ def check_threatfox(ioc: str) -> int:
             return 0
 
         data = d.get("data") or []
-        print(f"Found: {len(data)} result(s)")
+        exact = [i for i in data if (i.get("ioc") or i.get("ioc_value") or "").lower().rstrip("/") == ioc.lower().rstrip("/")]
+        print(f"Found: {len(exact)} exact result(s), {len(data)-len(exact)} related (ignored)")
+        data = exact
+        if not data:
+            return 0
         for item in data[:3]:
             print(
                 f"Malware: {item.get('malware_printable')} | "
@@ -205,17 +209,17 @@ def check_threatfox(ioc: str) -> int:
         return max((int(i.get('confidence_level') or 0) for i in data), default=0)
     except requests.RequestException as e:
         print(f"ThreatFox Error: {e}")
-        return 0
+        return -1
 
 
 def check_abuse(ip: str) -> int:
     print("\n--- [ AbuseIPDB ] ---")
     if not is_public_ipv4(ip):
         print("AbuseIPDB: Skipped (private/non-routable IP)")
-        return 0
+        return -1
     if not ABUSE_KEY:
         print("No ABUSEIPDB_KEY found")
-        return 0
+        return -1
 
     try:
         r = SESSION.get(
@@ -226,7 +230,7 @@ def check_abuse(ip: str) -> int:
         )
         if r.status_code != 200:
             print(f"AbuseIPDB Error: HTTP {r.status_code}")
-            return 0
+            return -1
 
         d = r.json().get("data", {})
         score = d.get("abuseConfidenceScore", 0)
@@ -235,7 +239,7 @@ def check_abuse(ip: str) -> int:
         return score
     except requests.RequestException as e:
         print(f"AbuseIPDB Error: {e}")
-        return 0
+        return -1
 
 
 def check_shodan(ip: str) -> tuple[int, bool]:
@@ -326,7 +330,7 @@ def show_verdict(
     print("\n---------- FINAL VERDICT ----------")
     if (
         vt_mal >= 5
-        or abuse_score >= 80
+        or (ioc_type == "ip" and abuse_score >= 80)
         or (vt_mal >= 5 and fox_found)
         or (abuse_score >= 50 and is_tor)
     ):
@@ -346,13 +350,15 @@ def show_verdict(
         print(f"Reason: ThreatFox high confidence ({fox_found}%)")
     elif (
         vt_mal >= 1
-        or abuse_score >= 20
+        or (ioc_type == "ip" and abuse_score >= 20)
         or fox_found > 0
         or otx_pulses >= 10
         or shodan_vulns >= 1
     ):
         print(f"VERDICT: SUSPICIOUS - MONITOR {ioc}")
         print("Reason: Some engines flagged this indicator, but it is not confirmed as malware")
+    elif vt_mal < 0 and fox_found < 0 and otx_pulses < 0 and abuse_score < 0 and shodan_vulns < 0:
+        print("\nVERDICT: UNKNOWN - NO ENGINE RESPONDED, TRY AGAIN")
     else:
         print(f"VERDICT: CLEAN - SAFE {ioc}")
         print("Reason: No engine confirmed this indicator as malicious")
