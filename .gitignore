@@ -8,3 +8,7 @@ verdict.txt
 hiderox_test.py
 iocs.txt
 results.csv
+
+clean.py
+hiderox_enrich.py
+results.txt
