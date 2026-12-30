@@ -248,11 +248,11 @@ def check_otx(ioc: str, ioc_type: str) -> int:
         return 0
 
 
-def check_threatfox(ioc: str) -> int:
+def check_threatfox(ioc: str) -> tuple[int, str]:
     print("\n--- [ ThreatFox ] ---")
     if not THREATFOX_KEY:
         print("No THREATFOX_KEY found")
-        return 0
+        return 0, ""
 
     try:
         r = SESSION.post(
@@ -263,20 +263,20 @@ def check_threatfox(ioc: str) -> int:
         )
         if r.status_code != 200:
             print(f"ThreatFox Error: HTTP {r.status_code}")
-            return 0
+            return 0, ""
 
         d = r.json()
         if not isinstance(d, dict):
             print("ThreatFox Error: Unexpected response format")
-            return 0
+            return 0, ""
         if d.get("query_status") != "ok":
             print("Not found in ThreatFox")
-            return 0
+            return 0, ""
 
         data = d.get("data")
         if not isinstance(data, list) or not data:
             print("Not found in ThreatFox")
-            return 0
+            return 0, ""
         print(f"Found: {len(data)} result(s)")
         for item in data[:3]:
             if not isinstance(item, dict):
@@ -286,13 +286,11 @@ def check_threatfox(ioc: str) -> int:
                 f"Type: {item.get('threat_type')} | "
                 f"Confidence: {item.get('confidence_level')}%"
             )
-        return max(
-            (int(i.get("confidence_level") or 0) for i in data if isinstance(i, dict)),
-            default=0,
-        )
+        best = max((i for i in data if isinstance(i, dict)), key=lambda i: int(i.get("confidence_level") or 0), default={})
+        return int(best.get("confidence_level") or 0), best.get("threat_type", "") or ""
     except (requests.RequestException, ValueError) as e:
         print(f"ThreatFox Error: {e}")
-        return 0
+        return 0, ""
 
 
 def check_abuse(ip: str) -> int:
@@ -443,6 +441,7 @@ def show_verdict(
     abuse_score: int,
     shodan_vulns: int = 0,
     is_tor: bool = False,
+    fox_threat_type: str = "",
 ) -> str:
     print("\n---------- FINAL VERDICT ----------")
     if (
@@ -450,6 +449,7 @@ def show_verdict(
         or abuse_score >= 80
         or (abuse_score >= 50 and is_tor)
         or fox_found >= 90
+        or (fox_found >= 80 and fox_threat_type == "botnet_cc")
     ):
         verdict = "MALICIOUS"
         print(f"VERDICT: MALICIOUS - BLOCK {ioc}")
@@ -499,7 +499,7 @@ def check_ioc(raw_input):
     print(f"\n[*] IOC: {ioc} | Type: {ioc_type}")
     vt_mal = check_vt(ioc, ioc_type)
     otx_pulses = check_otx(ioc, ioc_type)
-    fox_found = check_threatfox(fox_ioc)
+    fox_found, fox_threat_type = check_threatfox(fox_ioc)
     target_ip = None
     if ioc_type == "ip":
         target_ip = ioc
@@ -515,7 +515,7 @@ def check_ioc(raw_input):
     else:
         abuse_score = 0
         shodan_vulns, is_tor = 0, False
-    verdict = show_verdict(ioc=ioc, ioc_type=ioc_type, vt_mal=vt_mal, fox_found=fox_found, otx_pulses=otx_pulses, abuse_score=abuse_score, shodan_vulns=shodan_vulns, is_tor=is_tor)
+    verdict = show_verdict(ioc=ioc, ioc_type=ioc_type, vt_mal=vt_mal, fox_found=fox_found, otx_pulses=otx_pulses, abuse_score=abuse_score, shodan_vulns=shodan_vulns, is_tor=is_tor, fox_threat_type=fox_threat_type)
     print("\n" + "-" * 50)
     return {"ioc": ioc, "type": ioc_type, "vt_malicious": vt_mal, "threatfox": fox_found, "otx_pulses": otx_pulses, "abuse_score": abuse_score, "shodan_vulns": shodan_vulns, "is_tor": is_tor, "verdict": verdict}
 

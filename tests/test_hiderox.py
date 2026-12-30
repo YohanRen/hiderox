@@ -157,6 +157,12 @@ class TestVerdictAndBlocklist(unittest.TestCase):
         self.assertIn("| ip | 1.2.3.4 |", blocked)
         self.assertIn("ThreatFox: 95%", blocked)
 
+    def test_botnet_cc_80_is_malicious(self):
+        v=hiderox.show_verdict(ioc="47.245.122.2",ioc_type="ip",vt_mal=0,fox_found=80,otx_pulses=0,abuse_score=0,shodan_vulns=0,fox_threat_type="botnet_cc")
+        self.assertEqual(v,"MALICIOUS")
+        v=hiderox.show_verdict(ioc="example.com",ioc_type="domain",vt_mal=0,fox_found=80,otx_pulses=0,abuse_score=0,shodan_vulns=0,fox_threat_type="payload_delivery")
+        self.assertEqual(v,"SUSPICIOUS")
+
     def test_save_blocked_deduplicates_exact_ioc(self):
         hiderox.save_blocked("1.2.3.4", "ip", 6, 85, 0)
         hiderox.save_blocked("1.2.3.4", "ip", 6, 85, 0)
@@ -224,7 +230,7 @@ class TestApiErrorResilience(unittest.TestCase):
                 return_value=_mock_response(200, {"query_status": "ok", "data": "unexpected string"}),
             ),
         ):
-            self.assertEqual(hiderox.check_threatfox("8.8.8.8"), 0)
+            self.assertEqual(hiderox.check_threatfox("8.8.8.8"), (0, ""))
 
         with (
             patch.object(hiderox, "ABUSE_KEY", "k"),
